@@ -15,6 +15,7 @@ t_module *create_assert_tests(void)
 	ct_module_taddf(m_assert, ctit_false, "false");
 	ct_module_taddf(m_assert, ctit_streq, "str equality checks");
 	ct_module_taddf(m_assert, ctit_strne, "str differ checks");
+	ct_module_taddf(m_assert, ctit_assert_capture, "capture bypass");
 	return (m_assert);
 }
 

@@ -229,7 +229,7 @@ C'est un projet personnel, et il assume ses limites actuelles :
 - Les crochets de fixture ne prennent pas d'argument : une fixture partagée doit donc vivre dans une variable globale au fichier.
 - Les crochets s'exécutent dans le processus père alors que les tests tournent dans des processus fils : les changements d'état faits dans un test sont invisibles pour le `teardown`.
 - Il n'y a pas d'aide pour les `FILE *`. `stdin` ne peut être alimenté qu'au niveau du descripteur, et une entrée encore tamponnée peut passer d'un cas à l'autre si elle n'est pas entièrement consommée.
-- Les messages d'assertion sont écrits sur `stdout` : ils sont donc avalés pendant qu'une capture de `stdout` est active. Il faut comparer puis détruire la capture avant de faire l'assertion.
+- Les messages d'assertion sont écrits sur `stderr`. Une capture active de `stdout` ou de `stderr` ne les avale pas : la bibliothèque écrit sur le `stderr` sauvegardé avant le début de la capture. Si ce descripteur ne peut pas être dupliqué, le message est ignoré plutôt que d'être écrit dans la capture.
 
 **Outillage et diffusion**
 
@@ -475,7 +475,7 @@ This is a personal project, and it is honest about its current edges:
 - Fixture hooks take no argument, so shared fixtures have to live in file-scope globals.
 - Hooks run in the parent process while tests run in forked children: state changes made inside a test are invisible to teardown.
 - There is no `FILE *` helper. `stdin` can only be fed at the descriptor level, and buffered input can leak between cases if it is not fully consumed.
-- Assertion messages are printed on `stdout`, so they are swallowed while a `stdout` capture is active; the capture must be compared and destroyed first.
+- Assertion messages are printed on `stderr`. An active `stdout` or `stderr` capture does not swallow them: the library writes to the `stderr` it saved before the capture started. If that descriptor can not be duplicated, the message is skipped instead of being written into the capture.
 
 **Tooling and packaging**
 

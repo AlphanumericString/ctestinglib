@@ -124,8 +124,19 @@ void cti_set_memory_cleanup(bool val);
 bool cti_get_memory_cleanup(void);
 
 // asserts
-int ct_assert_false_v(bool condition, const char *err_msg, va_list args);
-int ct_assert_true_v(bool condition, const char *err_msg, va_list args);
+int	 ct_assert_false_v(bool condition, const char *err_msg, va_list args);
+int	 ct_assert_true_v(bool condition, const char *err_msg, va_list args);
+void cti_assert_vprint(const char *err_msg, va_list args);
+
+// assertion diagnostics
+// cti_diag_init() saves a duplicate of the current stderr before a capture
+// redirects it. cti_stderr_captured() tells the assertion code that fd 2 is
+// currently overridden and that the saved descriptor must be used instead.
+void cti_diag_init(void);
+int	 cti_diag_fd(void);
+bool cti_stderr_captured(void);
+void cti_stderr_capture_enter(void);
+void cti_stderr_capture_leave(void);
 
 // captures
 #define CT_RBUFFSIZE 4096
@@ -147,6 +158,9 @@ struct s_capture
 	char  *pending;
 	size_t pending_len;
 	size_t pending_cap;
+	// true while this capture owns the redirect of STDERR_FILENO, so that
+	// release can undo the matching capture-depth increment exactly once
+	bool redirects_stderr;
 };
 
 bool ct_capture_init(int source_fd, t_capture *capture);
@@ -227,6 +241,10 @@ int ctit_true(void);
 int ctit_false(void);
 int ctit_streq(void);
 int ctit_strne(void);
+int ctit_assert_capture(void);
+// helper: redirect stderr then run f(), optionally captured.
+int ctit_assert_stderr(int (*f)(void), bool capture, char *buf, size_t size,
+					   int *ret);
 
 // utils
 int ctit_listpush(void);

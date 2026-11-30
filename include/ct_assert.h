@@ -19,7 +19,11 @@
  * @endcode
  *
  * @c err_msg is a printf-like format string (it may be NULL to print nothing)
- * whose optional arguments are printed on stdout when the assertion fails.
+ * whose optional arguments are printed on stderr when the assertion fails.
+ * An active ct_capture on stderr does not swallow those diagnostics: the
+ * library writes them to the stderr it saved before the capture started. If
+ * that descriptor can not be saved, the message is skipped instead of being
+ * written into the capture.
  */
 
 int ct_assert_true(bool condition, const char *err_msg, ...);

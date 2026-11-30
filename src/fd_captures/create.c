@@ -33,6 +33,10 @@ bool ct_capture_init(int source_fd, t_capture *capture)
 	capture->pipe_write = -1;
 	if (source_fd < 0)
 		return (false);
+	// Save the real stderr before it is redirected: assertion diagnostics use
+	// it while the capture is active.
+	if (source_fd == STDERR_FILENO)
+		cti_diag_init();
 	capture->original_fd = dup(source_fd);
 	if (capture->original_fd == -1)
 		return (false);
@@ -45,6 +49,11 @@ bool ct_capture_init(int source_fd, t_capture *capture)
 	capture->pipe_write = pipe_fds[1];
 	if (dup2(capture->pipe_write, source_fd) == -1)
 		return (ct_capture_release(capture), false);
+	if (source_fd == STDERR_FILENO)
+	{
+		capture->redirects_stderr = true;
+		cti_stderr_capture_enter();
+	}
 	close(capture->pipe_write);
 	capture->pipe_write = -1;
 	if (!cti_capture_nonblock(capture))

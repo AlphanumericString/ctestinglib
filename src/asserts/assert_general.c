@@ -2,8 +2,10 @@
 #include "ct_internal.h"
 
 /// @brief Check that @p condition is true.
-/// @details When @p condition is false, @p err_msg is printed on stdout with
-/// vprintf() and the assertion fails.
+/// @details When @p condition is false, @p err_msg is printed on stderr and
+/// the assertion fails. An active stderr capture does not swallow the message:
+/// it is sent to the stderr saved before the capture started, or skipped when
+/// no such descriptor is available.
 /// @param condition Value expected to be true.
 /// @param err_msg printf-like format string printed on failure, or NULL to
 /// print nothing.
@@ -21,8 +23,10 @@ int ct_assert_true(bool condition, const char *err_msg, ...)
 }
 
 /// @brief Check that @p condition is false.
-/// @details When @p condition is true, @p err_msg is printed on stdout with
-/// vprintf() and the assertion fails.
+/// @details When @p condition is true, @p err_msg is printed on stderr and
+/// the assertion fails. An active stderr capture does not swallow the message:
+/// it is sent to the stderr saved before the capture started, or skipped when
+/// no such descriptor is available.
 /// @param condition Value expected to be false.
 /// @param err_msg printf-like format string printed on failure, or NULL to
 /// print nothing.

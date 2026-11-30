@@ -32,6 +32,11 @@ bool ct_capture_release(t_capture *capture)
 		close(capture->pipe_read);
 	if (capture->pipe_write != -1)
 		close(capture->pipe_write);
+	if (capture->redirects_stderr)
+	{
+		capture->redirects_stderr = false;
+		cti_stderr_capture_leave();
+	}
 	safefree(capture->pending);
 	capture->pending = NULL;
 	capture->pending_len = 0;
