@@ -125,6 +125,87 @@ int ctit_count_reset(void)
 	return (EXIT_SUCCESS);
 }
 
+// ct_alloc_getlive() tracks the allocations that are still alive. Unlike the
+// allocation count, it is not reset before each test: a test records a baseline
+// and checks that a failure path returns to it.
+int ctit_live(void)
+{
+	size_t before;
+	void  *a;
+	void  *b;
+	void  *safe;
+
+	before = ct_alloc_getlive();
+	a = malloc(16);
+	if (!a)
+		return (1);
+	if (ct_alloc_getlive() != before + 1)
+		return (free(a), 2);
+	b = calloc(2, 8);
+	if (!b)
+		return (free(a), 3);
+	if (ct_alloc_getlive() != before + 2)
+		return (free(a), free(b), 4);
+	a = realloc(a, 64);
+	if (!a)
+		return (free(b), 5);
+	if (ct_alloc_getlive() != before + 2)
+		return (free(a), free(b), 6);
+	free(b);
+	if (ct_alloc_getlive() != before + 1)
+		return (free(a), 7);
+	free(a);
+	if (ct_alloc_getlive() != before)
+		return (8);
+
+	// safealloc() bypasses the counter, and releasing its memory through
+	// free() must not decrement it either.
+	safe = safealloc(8);
+	if (!safe)
+		return (9);
+	if (ct_alloc_getlive() != before)
+		return (safefree(safe), 10);
+	free(safe);
+	if (ct_alloc_getlive() != before)
+		return (11);
+
+	// A failed allocation must leave the number of live allocations unchanged.
+	ct_failloc_set(0);
+	if (malloc(8) != NULL)
+		return (ct_failloc_reset(), 12);
+	ct_failloc_reset();
+	if (ct_alloc_getlive() != before)
+		return (13);
+
+	// A failed realloc() keeps the original block alive.
+	a = malloc(8);
+	if (!a)
+		return (14);
+	ct_failloc_set(0);
+	b = realloc(a, 16);
+	if (b != NULL)
+		return (ct_failloc_reset(), free(b), 15);
+	ct_failloc_reset();
+	if (ct_alloc_getlive() != before + 1)
+		return (free(a), 16);
+	free(a);
+	if (ct_alloc_getlive() != before)
+		return (17);
+
+	// realloc(NULL, ...) behaves like malloc() and realloc(ptr, 0) releases.
+	b = realloc(NULL, 16);
+	if (!b)
+		return (18);
+	if (ct_alloc_getlive() != before + 1)
+		return (free(b), 19);
+	b = realloc(b, 0);
+	if (b != NULL)
+		return (free(b), 20);
+	if (ct_alloc_getlive() != before)
+		return (21);
+	return (EXIT_SUCCESS);
+}
+
 int ctit_fail(void)
 {
 	void *p;

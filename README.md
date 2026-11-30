@@ -35,7 +35,7 @@ Les trois programmes exécutables du dossier [`examples/`](examples/) servent à
 | **Langage** | C99, API POSIX |
 | **Dépendances** | Bibliothèque standard C uniquement — aucun paquet tiers |
 | **Taille** | Environ 3 700 lignes dans la bibliothèque elle-même : 38 fichiers `.c` et 6 en-têtes |
-| **Auto-testé** | 38 tests, exécutés par la bibliothèque elle-même |
+| **Auto-testé** | 39 tests, exécutés par la bibliothèque elle-même |
 | **Exemples** | 3 programmes complets et 25 tests au total |
 | **Rapports** | Texte coloré, JSON compact, HTML ou silencieux |
 | **Documentation** | Commentaires Doxygen, ce README et trois exemples complets |
@@ -54,6 +54,7 @@ Les trois programmes exécutables du dossier [`examples/`](examples/) servent à
 | **Fixtures** | Crochets `setup` / `teardown` par module, recevant un argument `void *` partagé par plusieurs modules et renvoyant `0` en cas de succès, avec la possibilité de couvrir tout le sous-arbre. |
 | **Tests paramétrés** | Exécuter la même fonction de test sur un tableau de cas. |
 | **Comptage des allocations** | Compter les allocations d'un test avec `ct_alloc_getcount()`. |
+| **Allocations vivantes** | Suivre les allocations encore vivantes avec `ct_alloc_getlive()`, pour vérifier qu'un chemin d'échec ne fuit pas. |
 | **Injection de panne** | Laisser réussir les `n` allocations suivantes, puis forcer la suivante à échouer avec `ct_failloc_set(n)`, afin de vérifier le chemin d'erreur. |
 | **Balayage exhaustif des pannes** | `ct_auto_call(f)` relance `f` une fois par allocation, en faisant échouer une allocation différente à chaque fois — un moyen léger de tester tous les chemins « mémoire insuffisante ». |
 | **Nettoyage automatique** | Laisser facultativement le lanceur posséder les allocations suivies : un `free()` en cours de test devient inoffensif, car c'est la passe de nettoyage qui libère réellement. |
@@ -160,11 +161,11 @@ Les en-têtes publics sont courts et documentés : [`ct_modules.h`](include/ct_m
 
 ### La bibliothèque se teste elle-même
 
-Le projet utilise son propre lanceur pour ses propres 38 tests — exactement l'outil que vous venez de voir :
+Le projet utilise son propre lanceur pour ses propres 39 tests — exactement l'outil que vous venez de voir :
 
 ```sh
 make tests              # compile le binaire d'auto-test
-./simple_tests_tester   # 38 / 38
+./simple_tests_tester   # 39 / 39
 
 make coverage           # rapport de couverture HTML dans coverage/
 make doxygen            # documentation API dans doxygen/ (nécessite doxygen)
@@ -224,7 +225,7 @@ C'est un projet personnel, et il assume ses limites actuelles :
 
 - Les encapsulations de l'allocateur reposent sur des détails internes de glibc (`__libc_malloc` / `__libc_free`) et peuvent donc entrer en conflit avec AddressSanitizer, Valgrind, un autre allocateur ou une libc qui n'est pas glibc.
 - Dans un même test, le compteur d'allocations est global au processus : des allocations sans rapport, comme la première utilisation de `stdio`, décalent le compte et rendent les budgets exacts fragiles.
-- Il n'y a pas de compteur d'allocations encore vivantes : un test ne peut pas vérifier qu'un chemin d'échec a tout libéré. Le nettoyage automatique masque les fuites au lieu de les signaler.
+- Le compteur d'allocations vivantes est global au processus et n'est pas remis à zéro avant chaque test : le test doit enregistrer une valeur de départ puis la comparer après coup. Le nettoyage automatique libère les allocations suivies à la fin du module, il ne signale donc pas les fuites d'un test.
 - `strdup()` et `memdup()` ne sont volontairement pas encapsulés : ils contournent le compteur et l'injection d'échec.
 
 **Fixtures et capture**
@@ -284,7 +285,7 @@ The three runnable programs in [`examples/`](examples/) exist to show this witho
 | **Language** | C99, POSIX APIs |
 | **Dependencies** | C standard library only — no third-party package |
 | **Size** | About 3,700 lines in the library itself: 38 `.c` files and 6 headers |
-| **Self-tested** | 38 tests, run by the library itself |
+| **Self-tested** | 39 tests, run by the library itself |
 | **Examples** | 3 complete programs with 25 tests total |
 | **Reports** | Colored text, compact JSON, HTML, or silent |
 | **Documentation** | Doxygen comments, this README, and three worked examples |
@@ -303,6 +304,7 @@ The three runnable programs in [`examples/`](examples/) exist to show this witho
 | **Fixtures** | `setup` / `teardown` hooks per module that receive a `void *` argument and return `0` on success, reusable across modules, optionally wrapping the whole subtree. |
 | **Parametrized tests** | Run the same test function against a table of cases. |
 | **Allocation counting** | Count how many allocations a test performs with `ct_alloc_getcount()`. |
+| **Live allocations** | Track allocations that are still alive with `ct_alloc_getlive()`, to check that a failure path does not leak. |
 | **Failure injection** | Let the next `n` allocations succeed, then force the following one to fail with `ct_failloc_set(n)`, so the error path can be checked. |
 | **Exhaustive fault sweep** | `ct_auto_call(f)` runs `f` once per allocation, failing a different allocation each time — a lightweight way to test every out-of-memory path. |
 | **Automatic cleanup** | Optionally let the runner own tracked allocations: a mid-test `free()` becomes harmless because the cleanup pass performs the real release. |
@@ -409,11 +411,11 @@ The public headers are small and documented: [`ct_modules.h`](include/ct_modules
 
 ### The library tests itself
 
-The project uses its own runner for its own 38 tests — the same tool you just saw:
+The project uses its own runner for its own 39 tests — the same tool you just saw:
 
 ```sh
 make tests              # build the self-test binary
-./simple_tests_tester   # 38 / 38
+./simple_tests_tester   # 39 / 39
 
 make coverage           # HTML coverage report in coverage/
 make doxygen            # API documentation in doxygen/ (needs doxygen)
@@ -473,7 +475,7 @@ This is a personal project, and it is honest about its current edges:
 
 - The allocator wrappers rely on glibc internals (`__libc_malloc` / `__libc_free`), so they can conflict with AddressSanitizer, Valgrind, another allocator, or a non-glibc libc.
 - Within one test, the allocation counter is process-wide: unrelated allocations such as the first `stdio` use can shift the count, which makes exact budgets fragile.
-- There is no live-allocation counter, so a test cannot assert that a failure path released everything. Automatic cleanup hides leaks instead of reporting them.
+- The live-allocation counter is process-wide and is not reset before each test: a test must record a baseline and compare it afterwards. Automatic cleanup releases tracked allocations at the end of the module, so it still hides per-test leaks instead of reporting them.
 - `strdup()` and `memdup()` are intentionally not wrapped, so they bypass the counter and failure injection.
 
 **Fixtures and capture**

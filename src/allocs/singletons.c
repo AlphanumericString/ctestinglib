@@ -14,3 +14,10 @@ size_t *cti_alloc_get(void)
 
 	return (&nb_allocs);
 }
+
+size_t *cti_live_get(void)
+{
+	static size_t nb_live = 0;
+
+	return (&nb_live);
+}

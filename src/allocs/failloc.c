@@ -3,6 +3,84 @@
 #define CTESTS_INTERNAL
 #include "ct_internal.h"
 
+// Pointers allocated through the wrappers and not released yet. Keeping the
+// set lets free() tell a wrapper allocation from safealloc() memory, so that
+// releasing the latter does not disturb the live counter.
+static t_list **live_list(void)
+{
+	static t_list *list = NULL;
+
+	return (&list);
+}
+
+static bool live_add(void *ptr)
+{
+	t_list *leaf;
+
+	leaf = safealloc(sizeof(*leaf));
+	if (!leaf)
+		return (false);
+	leaf->data = ptr;
+	leaf->next = *live_list();
+	*live_list() = leaf;
+	return (true);
+}
+
+static bool live_remove(void *ptr)
+{
+	t_list **list;
+	t_list	*leaf;
+	t_list	*prev;
+
+	list = live_list();
+	prev = NULL;
+	leaf = *list;
+	while (leaf)
+	{
+		if (leaf->data == ptr)
+		{
+			if (prev)
+				prev->next = leaf->next;
+			else
+				*list = leaf->next;
+			safefree(leaf);
+			return (true);
+		}
+		prev = leaf;
+		leaf = leaf->next;
+	}
+	return (false);
+}
+
+void cti_live_track(void *ptr)
+{
+	if (ptr != NULL && live_add(ptr))
+		(*cti_live_get())++;
+}
+
+void cti_live_untrack(void *ptr)
+{
+	if (ptr != NULL && live_remove(ptr))
+		(*cti_live_get())--;
+}
+
+// A successful realloc() replaces the old block with the new one: the number
+// of live allocations does not change. A NULL old pointer is a fresh
+// allocation and a NULL new pointer releases the old block.
+void cti_live_replace(void *old_ptr, void *new_ptr)
+{
+	if (old_ptr == new_ptr)
+		return;
+	if (old_ptr == NULL)
+		cti_live_track(new_ptr);
+	else if (new_ptr == NULL)
+		cti_live_untrack(old_ptr);
+	else if (live_remove(old_ptr))
+		live_add(new_ptr);
+	else
+		cti_live_track(new_ptr);
+}
+
 /// @brief Return the number of allocations that have succeeded so far.
 /// @details The counter is incremented by every call to malloc(), calloc() or
 /// realloc() that goes through the library wrappers; safealloc() does not
@@ -12,6 +90,20 @@
 size_t ct_alloc_getcount(void)
 {
 	return (*cti_alloc_get());
+}
+
+/// @brief Return the number of allocations currently alive.
+/// @details The counter is incremented by every successful malloc(), calloc()
+/// or realloc() made through the library wrappers and decremented when the
+/// matching memory is actually released through free(), do_cleanup() or a
+/// zero-sized realloc(). safealloc() memory is not counted, so freeing it does
+/// not change the counter. Unlike ct_alloc_getcount(), this counter is not
+/// reset before each test: record a baseline with ct_alloc_getlive() and
+/// compare it afterwards to detect leaks.
+/// @return Number of live allocations made through the wrappers.
+size_t ct_alloc_getlive(void)
+{
+	return (*cti_live_get());
 }
 
 /// @brief Reset the allocation counter to zero.
@@ -55,8 +147,12 @@ void *malloc(size_t size)
 	(*cti_alloc_get())++;
 	(*cti_failloc_get())--;
 	p = safealloc(size);
-	if (p != NULL && cti_get_memory_cleanup() == true)
-		push_to_cleanup(p);
+	if (p != NULL)
+	{
+		cti_live_track(p);
+		if (cti_get_memory_cleanup() == true)
+			push_to_cleanup(p);
+	}
 	return (p);
 }
 
@@ -69,8 +165,12 @@ void *calloc(size_t nmemb, size_t size)
 	(*cti_alloc_get())++;
 	(*cti_failloc_get())--;
 	p = safecalloc(nmemb, size);
-	if (p != NULL && cti_get_memory_cleanup() == true)
-		push_to_cleanup(p);
+	if (p != NULL)
+	{
+		cti_live_track(p);
+		if (cti_get_memory_cleanup() == true)
+			push_to_cleanup(p);
+	}
 	return (p);
 }
 
@@ -84,6 +184,10 @@ void *realloc(void *ptr, size_t size)
 	(*cti_alloc_get())++;
 	(*cti_failloc_get())--;
 	p = saferealloc(ptr, size);
+	if (p != NULL)
+		cti_live_replace(ptr, p);
+	else if (size == 0)
+		cti_live_untrack(ptr);
 	if (cti_get_memory_cleanup() == true)
 	{
 		if (p != NULL)
@@ -117,6 +221,7 @@ void free(void *ptr)
 	}
 	else
 		remove_from_cleanup(ptr);
+	cti_live_untrack(ptr);
 	safefree(ptr);
 }
 

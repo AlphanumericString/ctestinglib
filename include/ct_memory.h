@@ -27,6 +27,9 @@
  *
  * The allocation counter read by ct_alloc_getcount() is reset by the test
  * runner before each test, so it measures the allocations of the current test.
+ * The live counter read by ct_alloc_getlive() is not reset: it goes up on every
+ * wrapper allocation and down when that memory is released, so a test can save
+ * a baseline and check that a failure path did not leak.
  */
 
 void *safealloc(size_t size) __attribute__((malloc));
@@ -34,6 +37,7 @@ void  safefree(void *p);
 
 void   ct_failloc_set(int nb);
 size_t ct_alloc_getcount(void);
+size_t ct_alloc_getlive(void);
 void   ct_failloc_reset(void);
 
 void ct_auto_call(void (*f)(void));

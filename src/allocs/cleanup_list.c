@@ -81,6 +81,7 @@ void do_cleanup(void (*f)(void *))
 		data = leaf->data;
 		*list = leaf->next;
 		__libc_free(leaf);
+		cti_live_untrack(data);
 		f(data);
 	}
 }
