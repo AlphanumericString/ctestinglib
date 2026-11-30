@@ -34,8 +34,8 @@ Les trois programmes exécutables du dossier [`examples/`](examples/) servent à
 |---|---|
 | **Langage** | C99, API POSIX |
 | **Dépendances** | Bibliothèque standard C uniquement — aucun paquet tiers |
-| **Taille** | Environ 3 600 lignes dans la bibliothèque elle-même : 37 fichiers `.c` et 6 en-têtes |
-| **Auto-testé** | 36 tests, exécutés par la bibliothèque elle-même |
+| **Taille** | Environ 3 700 lignes dans la bibliothèque elle-même : 38 fichiers `.c` et 6 en-têtes |
+| **Auto-testé** | 37 tests, exécutés par la bibliothèque elle-même |
 | **Exemples** | 3 programmes complets et 25 tests au total |
 | **Rapports** | Texte coloré, JSON compact, HTML ou silencieux |
 | **Documentation** | Commentaires Doxygen, ce README et trois exemples complets |
@@ -160,11 +160,11 @@ Les en-têtes publics sont courts et documentés : [`ct_modules.h`](include/ct_m
 
 ### La bibliothèque se teste elle-même
 
-Le projet utilise son propre lanceur pour ses propres 36 tests — exactement l'outil que vous venez de voir :
+Le projet utilise son propre lanceur pour ses propres 37 tests — exactement l'outil que vous venez de voir :
 
 ```sh
 make tests              # compile le binaire d'auto-test
-./simple_tests_tester   # 36 / 36
+./simple_tests_tester   # 37 / 37
 
 make coverage           # rapport de couverture HTML dans coverage/
 make doxygen            # documentation API dans doxygen/ (nécessite doxygen)
@@ -280,8 +280,8 @@ The three runnable programs in [`examples/`](examples/) exist to show this witho
 |---|---|
 | **Language** | C99, POSIX APIs |
 | **Dependencies** | C standard library only — no third-party package |
-| **Size** | About 3,600 lines in the library itself: 37 `.c` files and 6 headers |
-| **Self-tested** | 36 tests, run by the library itself |
+| **Size** | About 3,700 lines in the library itself: 38 `.c` files and 6 headers |
+| **Self-tested** | 37 tests, run by the library itself |
 | **Examples** | 3 complete programs with 25 tests total |
 | **Reports** | Colored text, compact JSON, HTML, or silent |
 | **Documentation** | Doxygen comments, this README, and three worked examples |
@@ -406,11 +406,11 @@ The public headers are small and documented: [`ct_modules.h`](include/ct_modules
 
 ### The library tests itself
 
-The project uses its own runner for its own 36 tests — the same tool you just saw:
+The project uses its own runner for its own 37 tests — the same tool you just saw:
 
 ```sh
 make tests              # build the self-test binary
-./simple_tests_tester   # 36 / 36
+./simple_tests_tester   # 37 / 37
 
 make coverage           # HTML coverage report in coverage/
 make doxygen            # API documentation in doxygen/ (needs doxygen)
