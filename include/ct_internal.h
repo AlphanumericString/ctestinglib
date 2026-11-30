@@ -124,9 +124,11 @@ void cti_set_memory_cleanup(bool val);
 bool cti_get_memory_cleanup(void);
 
 // asserts
-int	 ct_assert_false_v(bool condition, const char *err_msg, va_list args);
-int	 ct_assert_true_v(bool condition, const char *err_msg, va_list args);
-void cti_assert_vprint(const char *err_msg, va_list args);
+int ct_assert_false_v(bool condition, const char *err_msg, va_list args)
+	CT_ATTR_PRINTF(2, 0);
+int ct_assert_true_v(bool condition, const char *err_msg, va_list args)
+	CT_ATTR_PRINTF(2, 0);
+void cti_assert_vprint(const char *err_msg, va_list args) CT_ATTR_PRINTF(1, 0);
 
 // assertion diagnostics
 // cti_diag_init() saves a duplicate of the current stderr before a capture

@@ -2,6 +2,7 @@
 #define _POSIX_C_SOURCE 200809L
 #endif
 
+#include <errno.h>
 #include <fcntl.h>
 #include <stdarg.h>
 #include <stdio.h>
@@ -66,13 +67,18 @@ bool cti_stderr_captured(void)
 
 void cti_assert_vprint(const char *err_msg, va_list args)
 {
+	int saved_errno;
 	int fd;
 
-	if (!err_msg)
-		return;
-	(void)fflush(stderr);
-	fd = cti_stderr_captured() ? cti_diag_fd() : STDERR_FILENO;
-	if (fd == -1)
-		return;
-	(void)vdprintf(fd, err_msg, args);
+	// fflush() and vdprintf() may change errno even when they fail: the
+	// diagnostic must not overwrite the error state the assertion inspected.
+	saved_errno = errno;
+	if (err_msg)
+	{
+		(void)fflush(stderr);
+		fd = cti_stderr_captured() ? cti_diag_fd() : STDERR_FILENO;
+		if (fd != -1)
+			(void)vdprintf(fd, err_msg, args);
+	}
+	errno = saved_errno;
 }

@@ -1,3 +1,4 @@
+#include <errno.h>
 #include <string.h>
 #include <unistd.h>
 
@@ -65,6 +66,29 @@ static int nested_stderr_calls(void)
 	return (ret);
 }
 
+static int errno_calls(void)
+{
+	int ret;
+
+	ret = 0;
+	errno = EDOM;
+	if (ct_assert_true(false, "errno %d\n", 1) != 1 || errno != EDOM)
+		ret = 1;
+	errno = ERANGE;
+	if (ct_assert_false(true, "errno %d\n", 2) != 1 || errno != ERANGE)
+		ret = 2;
+	errno = ENOENT;
+	if (ct_assert_str_eq("a", "b", "errno %d\n", 3) != 1 || errno != ENOENT)
+		ret = 3;
+	errno = EINVAL;
+	if (ct_assert_true(false, NULL) != 1 || errno != EINVAL)
+		ret = 4;
+	errno = EACCES;
+	if (ct_assert_true(true, "not printed\n") != 0 || errno != EACCES)
+		ret = 5;
+	return (ret);
+}
+
 int ctit_true(void)
 {
 	char buf[EXP_BUF];
@@ -81,6 +105,14 @@ int ctit_true(void)
 		return (4);
 	if (ret != 3 || strcmp(buf, EXP_TRUE EXP_PRINT_ARG) != 0)
 		return (5);
+	if (ctit_assert_stderr(errno_calls, true, buf, sizeof(buf), &ret) != 0)
+		return (6);
+	if (ret != 0 || strcmp(buf, "errno 1\nerrno 2\nerrno 3\n") != 0)
+		return (7);
+	if (ctit_assert_stderr(errno_calls, false, buf, sizeof(buf), &ret) != 0)
+		return (8);
+	if (ret != 0 || strcmp(buf, "errno 1\nerrno 2\nerrno 3\n") != 0)
+		return (9);
 	return (0);
 }
 

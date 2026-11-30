@@ -216,6 +216,9 @@ C'est un projet personnel, et il assume ses limites actuelles :
 **Assertions**
 
 - Seules les comparaisons booléennes et de chaînes sont fournies. Il n'y a pas d'assertion sur les nombres flottants (avec tolérance), les pointeurs ou les tampons binaires.
+- Les arguments de format de `err_msg` sont vérifiés à la compilation lorsque le compilateur prend en charge l'attribut `printf`.
+- Les assertions de chaînes sont sûres vis-à-vis de `NULL` : deux pointeurs `NULL` sont égaux et un seul `NULL` diffère. En revanche, passer `NULL` à une conversion `%s` de `err_msg` reste à la charge de l'appelant.
+- Les diagnostics d'assertion préservent `errno`, y compris lorsque l'écriture du message échoue.
 
 **Outils mémoire**
 
@@ -462,6 +465,9 @@ This is a personal project, and it is honest about its current edges:
 **Assertions**
 
 - Only boolean and string comparisons are provided. There is no numeric tolerance, pointer, float or raw-buffer assertion.
+- Format and argument mismatches in `err_msg` are compile-time errors when the compiler supports `printf` format attributes.
+- String assertions are NULL-safe: two NULL pointers are equal and exactly one NULL pointer differs. Passing NULL to a `%s` conversion in `err_msg` remains the caller's responsibility.
+- Assertion diagnostics preserve `errno`, even when writing the message fails.
 
 **Memory tools**
 
