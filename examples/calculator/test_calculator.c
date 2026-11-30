@@ -160,21 +160,26 @@ static int test_eval(void)
 }
 
 // Module fixtures: setup prepares the history once, before the module's tests
-// are forked, and teardown releases it after the last one. Each test starts
-// from the empty history built by setup; the tests reset it anyway so they do
-// not depend on the fork order.
+// are forked, and teardown releases it after the last one. The history is
+// given as the hook argument, so the same pair of hooks can serve another
+// history instance. Each test starts from the empty history built by setup;
+// the tests reset it anyway so they do not depend on the fork order.
 static t_calc_history g_history;
 
-static bool history_setup(void)
+static int history_setup(void *arg)
 {
-	calc_history_init(&g_history);
-	return (true);
+	t_calc_history *history = arg;
+
+	calc_history_init(history);
+	return (EXIT_SUCCESS);
 }
 
-static bool history_teardown(void)
+static int history_teardown(void *arg)
 {
-	calc_history_destroy(&g_history);
-	return (true);
+	t_calc_history *history = arg;
+
+	calc_history_destroy(history);
+	return (EXIT_SUCCESS);
 }
 
 static int test_history_push(void)
@@ -239,36 +244,42 @@ static int test_history_guards(void)
 
 // Module fixtures can own any resource. The REPL module prepares two input
 // files in setup and closes them in teardown, so the tests only have to run
-// the REPL and compare what it printed.
-static FILE *g_repl_input;
-static FILE *g_repl_history_input;
-
-static bool repl_setup(void)
+// the REPL and compare what it printed. The fixture is passed through the hook
+// argument.
+typedef struct s_repl_fixture
 {
-	g_repl_input = tmpfile();
-	g_repl_history_input = tmpfile();
-	if (g_repl_input)
-	{
-		fputs(CALC_INPUT, g_repl_input);
-		rewind(g_repl_input);
-	}
-	if (g_repl_history_input)
-	{
-		fputs("1 + 2\nhistory\n", g_repl_history_input);
-		rewind(g_repl_history_input);
-	}
-	return (g_repl_input != NULL && g_repl_history_input != NULL);
+	FILE *input;
+	FILE *history_input;
+} t_repl_fixture;
+
+static t_repl_fixture g_repl;
+
+static int repl_setup(void *arg)
+{
+	t_repl_fixture *repl = arg;
+
+	repl->input = tmpfile();
+	repl->history_input = tmpfile();
+	if (!repl->input || !repl->history_input)
+		return (EXIT_FAILURE);
+	fputs(CALC_INPUT, repl->input);
+	rewind(repl->input);
+	fputs("1 + 2\nhistory\n", repl->history_input);
+	rewind(repl->history_input);
+	return (EXIT_SUCCESS);
 }
 
-static bool repl_teardown(void)
+static int repl_teardown(void *arg)
 {
-	if (g_repl_input)
-		fclose(g_repl_input);
-	if (g_repl_history_input)
-		fclose(g_repl_history_input);
-	g_repl_input = NULL;
-	g_repl_history_input = NULL;
-	return (true);
+	t_repl_fixture *repl = arg;
+
+	if (repl->input)
+		fclose(repl->input);
+	if (repl->history_input)
+		fclose(repl->history_input);
+	repl->input = NULL;
+	repl->history_input = NULL;
+	return (EXIT_SUCCESS);
 }
 
 // The REPL writes its prompts and results on stdout and its errors on stderr.
@@ -280,14 +291,14 @@ static int test_repl(void)
 	t_capture *err;
 	int		   ret;
 
-	if (!g_repl_input)
+	if (!g_repl.input)
 		return (1);
 	out = ct_capture_create(STDOUT_FILENO);
 	err = ct_capture_create(STDERR_FILENO);
 	ret = EXIT_SUCCESS;
 	if (!out || !err)
 		ret = 2;
-	else if (calc_repl(g_repl_input) != 0)
+	else if (calc_repl(g_repl.input) != 0)
 		ret = 3;
 	else if (ct_capture_compare(out, CALC_STDOUT) != 0)
 		ret = 4;
@@ -303,12 +314,12 @@ static int test_repl_history(void)
 	t_capture *out;
 	int		   ret;
 
-	if (!g_repl_history_input)
+	if (!g_repl.history_input)
 		return (1);
 	out = ct_capture_create(STDOUT_FILENO);
 	if (!out)
 		return (2);
-	ret = calc_repl(g_repl_history_input);
+	ret = calc_repl(g_repl.history_input);
 	if (ret != 0 || ct_capture_compare(out, "calc> 3\ncalc> 3\ncalc> \n") != 0)
 		ret = 3;
 	else
@@ -514,8 +525,8 @@ static t_module *create_history_module(void)
 	ct_module_init(&m, "history", "dynamic result history");
 	if (!m)
 		return (NULL);
-	ct_module_set_setup(m, history_setup);
-	ct_module_set_teardown(m, history_teardown);
+	ct_module_set_setup(m, history_setup, &g_history);
+	ct_module_set_teardown(m, history_teardown, &g_history);
 	if (!ct_module_taddf(m, test_history_push, "push results") ||
 		!ct_module_taddf(m, test_history_print, "print results") ||
 		!ct_module_taddf(m, test_history_guards, "reject NULL arguments"))
@@ -530,8 +541,8 @@ static t_module *create_repl_module(void)
 	ct_module_init(&m, "repl", "read-eval-print loop");
 	if (!m)
 		return (NULL);
-	ct_module_set_setup(m, repl_setup);
-	ct_module_set_teardown(m, repl_teardown);
+	ct_module_set_setup(m, repl_setup, &g_repl);
+	ct_module_set_teardown(m, repl_teardown, &g_repl);
 	if (!ct_module_taddf(m, test_repl, "capture prompts, results and errors") ||
 		!ct_module_taddf(m, test_repl_history, "history command"))
 		return (ct_module_destroy(m), NULL);

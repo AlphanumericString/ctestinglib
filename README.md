@@ -35,7 +35,7 @@ Les trois programmes exécutables du dossier [`examples/`](examples/) servent à
 | **Langage** | C99, API POSIX |
 | **Dépendances** | Bibliothèque standard C uniquement — aucun paquet tiers |
 | **Taille** | Environ 3 700 lignes dans la bibliothèque elle-même : 38 fichiers `.c` et 6 en-têtes |
-| **Auto-testé** | 37 tests, exécutés par la bibliothèque elle-même |
+| **Auto-testé** | 38 tests, exécutés par la bibliothèque elle-même |
 | **Exemples** | 3 programmes complets et 25 tests au total |
 | **Rapports** | Texte coloré, JSON compact, HTML ou silencieux |
 | **Documentation** | Commentaires Doxygen, ce README et trois exemples complets |
@@ -51,7 +51,7 @@ Les trois programmes exécutables du dossier [`examples/`](examples/) servent à
 | **Délais maximaux** | Limite par test ou par module ; un test bloqué est tué et signalé comme `KO TIMEOUT`. |
 | **Capture de sortie** | Rediriger `stdout` et/ou `stderr` dans un tampon pour le comparer ou l'inspecter, pendant que le code testé continue d'utiliser `printf` normalement. |
 | **Capture d'entrée** | Fournir `stdin` à partir d'une chaîne pour chaque cas de test, puis restaurer le vrai `stdin`. |
-| **Fixtures** | Crochets `setup` / `teardown` par module, avec la possibilité de couvrir tout le sous-arbre. |
+| **Fixtures** | Crochets `setup` / `teardown` par module, recevant un argument `void *` partagé par plusieurs modules et renvoyant `0` en cas de succès, avec la possibilité de couvrir tout le sous-arbre. |
 | **Tests paramétrés** | Exécuter la même fonction de test sur un tableau de cas. |
 | **Comptage des allocations** | Compter les allocations d'un test avec `ct_alloc_getcount()`. |
 | **Injection de panne** | Laisser réussir les `n` allocations suivantes, puis forcer la suivante à échouer avec `ct_failloc_set(n)`, afin de vérifier le chemin d'erreur. |
@@ -160,11 +160,11 @@ Les en-têtes publics sont courts et documentés : [`ct_modules.h`](include/ct_m
 
 ### La bibliothèque se teste elle-même
 
-Le projet utilise son propre lanceur pour ses propres 37 tests — exactement l'outil que vous venez de voir :
+Le projet utilise son propre lanceur pour ses propres 38 tests — exactement l'outil que vous venez de voir :
 
 ```sh
 make tests              # compile le binaire d'auto-test
-./simple_tests_tester   # 37 / 37
+./simple_tests_tester   # 38 / 38
 
 make coverage           # rapport de couverture HTML dans coverage/
 make doxygen            # documentation API dans doxygen/ (nécessite doxygen)
@@ -229,7 +229,7 @@ C'est un projet personnel, et il assume ses limites actuelles :
 
 **Fixtures et capture**
 
-- Les crochets de fixture ne prennent pas d'argument : une fixture partagée doit donc vivre dans une variable globale au fichier.
+- Les crochets de fixture reçoivent un `void *` dont la bibliothèque ne gère pas la durée de vie : il doit survivre à l'exécution du module. Les tests, lancés dans un processus fils, ne reçoivent pas cet argument directement : une fixture partagée doit rester accessible depuis le fichier ou être passée en paramètre de test.
 - Les crochets s'exécutent dans le processus père alors que les tests tournent dans des processus fils : les changements d'état faits dans un test sont invisibles pour le `teardown`.
 - Il n'y a pas d'aide pour les `FILE *`. `stdin` ne peut être alimenté qu'au niveau du descripteur, et une entrée encore tamponnée peut passer d'un cas à l'autre si elle n'est pas entièrement consommée.
 - Les messages d'assertion sont écrits sur `stderr`. Une capture active de `stdout` ou de `stderr` ne les avale pas : la bibliothèque écrit sur le `stderr` sauvegardé avant le début de la capture. Si ce descripteur ne peut pas être dupliqué, le message est ignoré plutôt que d'être écrit dans la capture.
@@ -251,7 +251,7 @@ C'est un projet personnel, et il assume ses limites actuelles :
 3. Exécuter les tests en parallèle et ajouter une option `-j`.
 4. Rendre l'instrumentation mémoire optionnelle à la compilation pour pouvoir utiliser les sanitizers en parallèle.
 5. Ajouter une licence, une cible d'installation, `pkg-config` et un workflow CI avec la couverture.
-6. Enrichir les assertions (entiers, flottants, tampons), autoriser des arguments de fixture et sélectionner un test précis par son nom.
+6. Enrichir les assertions (entiers, flottants, tampons) et sélectionner un test précis par son nom.
 
 ### Licence
 
@@ -284,7 +284,7 @@ The three runnable programs in [`examples/`](examples/) exist to show this witho
 | **Language** | C99, POSIX APIs |
 | **Dependencies** | C standard library only — no third-party package |
 | **Size** | About 3,700 lines in the library itself: 38 `.c` files and 6 headers |
-| **Self-tested** | 37 tests, run by the library itself |
+| **Self-tested** | 38 tests, run by the library itself |
 | **Examples** | 3 complete programs with 25 tests total |
 | **Reports** | Colored text, compact JSON, HTML, or silent |
 | **Documentation** | Doxygen comments, this README, and three worked examples |
@@ -300,7 +300,7 @@ The three runnable programs in [`examples/`](examples/) exist to show this witho
 | **Timeouts** | Per-test or per-module limits; a hanging test is killed and reported as `KO TIMEOUT`. |
 | **Output capture** | Redirect `stdout` and/or `stderr` into a buffer and compare or inspect it, while the code under test keeps using normal `printf`. |
 | **Input capture** | Feed `stdin` from a string for each test case, then restore the real `stdin`. |
-| **Fixtures** | `setup` / `teardown` hooks per module, optionally wrapping the whole subtree. |
+| **Fixtures** | `setup` / `teardown` hooks per module that receive a `void *` argument and return `0` on success, reusable across modules, optionally wrapping the whole subtree. |
 | **Parametrized tests** | Run the same test function against a table of cases. |
 | **Allocation counting** | Count how many allocations a test performs with `ct_alloc_getcount()`. |
 | **Failure injection** | Let the next `n` allocations succeed, then force the following one to fail with `ct_failloc_set(n)`, so the error path can be checked. |
@@ -409,11 +409,11 @@ The public headers are small and documented: [`ct_modules.h`](include/ct_modules
 
 ### The library tests itself
 
-The project uses its own runner for its own 37 tests — the same tool you just saw:
+The project uses its own runner for its own 38 tests — the same tool you just saw:
 
 ```sh
 make tests              # build the self-test binary
-./simple_tests_tester   # 37 / 37
+./simple_tests_tester   # 38 / 38
 
 make coverage           # HTML coverage report in coverage/
 make doxygen            # API documentation in doxygen/ (needs doxygen)
@@ -478,7 +478,7 @@ This is a personal project, and it is honest about its current edges:
 
 **Fixtures and capture**
 
-- Fixture hooks take no argument, so shared fixtures have to live in file-scope globals.
+- Fixture hooks receive a `void *` whose lifetime the library does not manage: it must outlive the module run. Tests run in forked children and do not receive that argument directly, so a shared fixture must still be reachable from the file or passed as a test parameter.
 - Hooks run in the parent process while tests run in forked children: state changes made inside a test are invisible to teardown.
 - There is no `FILE *` helper. `stdin` can only be fed at the descriptor level, and buffered input can leak between cases if it is not fully consumed.
 - Assertion messages are printed on `stderr`. An active `stdout` or `stderr` capture does not swallow them: the library writes to the `stderr` it saved before the capture started. If that descriptor can not be duplicated, the message is skipped instead of being written into the capture.
@@ -500,7 +500,7 @@ This is a personal project, and it is honest about its current edges:
 3. Run tests in parallel and add a `-j` option.
 4. Make the memory instrumentation optional at build time so sanitizers can be used alongside the suite.
 5. Add a license, an install target, `pkg-config`, and a CI workflow with coverage.
-6. Enrich assertions (integers, floats, buffers), allow fixture arguments, and select single tests by name.
+6. Enrich assertions (integers, floats, buffers) and select single tests by name.
 
 ### License
 

@@ -30,7 +30,7 @@ int cti_module_setup(t_module *m)
 	if (!m)
 		return (EXIT_FAILURE);
 	enable_cleanup(m);
-	if (m->setup_function && m->setup_function() == false)
+	if (m->setup_function && m->setup_function(m->setup_arg) != EXIT_SUCCESS)
 		return (EXIT_FAILURE);
 	return (EXIT_SUCCESS);
 }
@@ -48,7 +48,8 @@ int cti_module_teardown(t_module *m)
 		return (EXIT_FAILURE);
 	ret = EXIT_SUCCESS;
 	disable_cleanup(m);
-	if (m->teardown_function && m->teardown_function() == false)
+	if (m->teardown_function &&
+		m->teardown_function(m->teardown_arg) != EXIT_SUCCESS)
 		ret = EXIT_FAILURE;
 	return (ret);
 }

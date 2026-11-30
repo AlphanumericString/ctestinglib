@@ -181,23 +181,28 @@ static int capture_raw(unsigned int rolls, unsigned int sides,
 }
 
 // The run module owns its options in a fixture: setup builds the d6/5 rolls
-// stats run, teardown clears it. Since tests are forked, every test starts
-// from the same fresh options, even when it modifies them.
+// stats run, teardown clears it. The options are given as the hook argument,
+// so the same hooks can serve another set of options. Since tests are forked,
+// every test starts from the same fresh options, even when it modifies them.
 static t_dice_options g_run_options;
 
-static bool run_setup(void)
+static int run_setup(void *arg)
 {
-	g_run_options = (t_dice_options){0};
-	g_run_options.die.sides = 6;
-	g_run_options.rolls = 5;
-	g_run_options.stats = true;
-	return (true);
+	t_dice_options *options = arg;
+
+	*options = (t_dice_options){0};
+	options->die.sides = 6;
+	options->rolls = 5;
+	options->stats = true;
+	return (EXIT_SUCCESS);
 }
 
-static bool run_teardown(void)
+static int run_teardown(void *arg)
 {
-	g_run_options = (t_dice_options){0};
-	return (true);
+	t_dice_options *options = arg;
+
+	*options = (t_dice_options){0};
+	return (EXIT_SUCCESS);
 }
 
 // The same seed makes the stats and default runs repeat the raw run: their
@@ -405,8 +410,8 @@ static t_module *create_run_module(void)
 	ct_module_init(&m, "run", "rolls and totals fixture");
 	if (!m)
 		return (NULL);
-	ct_module_set_setup(m, run_setup);
-	ct_module_set_teardown(m, run_teardown);
+	ct_module_set_setup(m, run_setup, &g_run_options);
+	ct_module_set_teardown(m, run_teardown, &g_run_options);
 	if (!ct_module_taddf(m, test_run, "capture rolls and totals"))
 		return (ct_module_destroy(m), NULL);
 	return (m);

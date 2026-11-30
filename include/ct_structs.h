@@ -9,6 +9,13 @@
 #include <stddef.h>
 #include <stdbool.h>
 
+/// @brief Module fixture hook.
+/// @details Receives the argument given to ct_module_set_setup() or
+/// ct_module_set_teardown(), passed as is. Returns 0 when the hook succeeded
+/// and a non-zero value otherwise, like a test and like ct_assert_*(), so
+/// `return (ct_assert_true(...));` keeps its usual meaning.
+typedef int (*t_module_hook)(void *);
+
 #ifdef CTESTS_INTERNAL_TESTS
 
 typedef struct s_ftest
@@ -71,9 +78,11 @@ typedef struct s_module
 	// module meta data
 	bool auto_cleanup;
 	void (*clean_up_function)(void *);
-	bool (*setup_function)(void);
-	bool (*teardown_function)(void);
-	bool hooks_wrap_submodules;
+	t_module_hook setup_function;
+	void		 *setup_arg;
+	t_module_hook teardown_function;
+	void		 *teardown_arg;
+	bool		  hooks_wrap_submodules;
 
 	unsigned int timeout;
 

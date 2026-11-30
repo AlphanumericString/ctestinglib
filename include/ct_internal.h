@@ -277,6 +277,7 @@ int ctit_module_errors(void);
 
 // /run
 int ctit_module_hooks(void);
+int ctit_module_hook_args(void);
 int ctit_run_args(void);
 
 // capture

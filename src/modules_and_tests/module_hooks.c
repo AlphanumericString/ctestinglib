@@ -4,30 +4,39 @@
 /// @brief Set the setup hook of a module.
 /// @details The hook is called once before the module's tests are run, after
 /// every submodule has been run by default. It runs in the parent process, so
-/// the forked tests inherit the state it prepared. Returning false marks the
-/// module as failed and skips its tests; the teardown hook still runs.
+/// the forked tests inherit the state it prepared. Returning 0 means success,
+/// like a test and ct_assert_*(); a non-zero value marks the module as failed
+/// and skips its tests. The teardown hook still runs.
 /// @param module Module to configure, NULL is accepted.
 /// @param setup Function called before the tests, or NULL to remove the hook.
-void ct_module_set_setup(t_module *module, bool (*setup)(void))
+/// @param arg Argument passed to @p setup, may be NULL. It must outlive the
+/// module run; the library never owns nor frees it. Removing the hook (NULL
+/// @p setup) also clears the stored argument.
+void ct_module_set_setup(t_module *module, t_module_hook setup, void *arg)
 {
 	if (!module)
 		return;
 	module->setup_function = setup;
+	module->setup_arg = setup ? arg : NULL;
 }
 
 /// @brief Set the teardown hook of a module.
 /// @details The hook is called once after the module's last test, whether the
 /// tests passed or not. It runs in the parent process, so it can not observe
-/// the changes a test made to its own memory. Returning false marks the module
-/// as failed.
+/// the changes a test made to its own memory. Returning a non-zero value marks
+/// the module as failed.
 /// @param module Module to configure, NULL is accepted.
 /// @param teardown Function called after the tests, or NULL to remove the
 /// hook.
-void ct_module_set_teardown(t_module *module, bool (*teardown)(void))
+/// @param arg Argument passed to @p teardown, may be NULL. It must outlive the
+/// module run; the library never owns nor frees it. Removing the hook (NULL
+/// @p teardown) also clears the stored argument.
+void ct_module_set_teardown(t_module *module, t_module_hook teardown, void *arg)
 {
 	if (!module)
 		return;
 	module->teardown_function = teardown;
+	module->teardown_arg = teardown ? arg : NULL;
 }
 
 /// @brief Make a module's hooks wrap its whole subtree.

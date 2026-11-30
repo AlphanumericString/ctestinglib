@@ -37,17 +37,27 @@ void ct_module_init(t_module **m_ptr, const char *name, const char *dsc);
 bool ct_module_add_sub(t_module *m, t_module *sub_module);
 
 // module fixtures
-// The setup hook runs once before the module's tests and returns true when the
-// fixture is ready. Returning false marks the module as failed: its tests are
-// skipped (and so are its submodules when the hooks wrap them) and the teardown
-// hook is still called to release whatever was partially initialised.
+// The setup hook runs once before the module's tests and returns 0 when the
+// fixture is ready, like a test and like ct_assert_*(), so a hook can simply
+// `return (ct_assert_true(...));`. Returning a non-zero value marks the module
+// as failed: its tests are skipped (and so are its submodules when the hooks
+// wrap them) and the teardown hook is still called to release whatever was
+// partially initialised.
 // The teardown hook runs once after the last test (also when a test failed) and
-// returns false to mark the module as failed.
+// returns a non-zero value to mark the module as failed.
+// Both hooks receive the argument given to their setter, passed as is: it may
+// be NULL, and the library never owns, copies or frees it. The argument must
+// outlive the module run, like the module name and the parametrized test
+// parameters. Each hook has its own argument, so the same setup/teardown pair
+// can serve several modules with a different fixture each.
+// Calling a setter with a NULL function removes the hook and clears its
+// argument.
 // Tests run in forked children, so the hooks run in the parent process before
 // the tests are forked: a test starts from the state left by setup, but its
 // own changes are never visible to teardown.
-void ct_module_set_setup(t_module *module, bool (*setup)(void));
-void ct_module_set_teardown(t_module *module, bool (*teardown)(void));
+void ct_module_set_setup(t_module *module, t_module_hook setup, void *arg);
+void ct_module_set_teardown(t_module *module, t_module_hook teardown,
+							void *arg);
 
 // By default a module's hooks only wrap its own tests: its submodules run
 // first, then setup, the module's tests and teardown. Enabling the flag below
